@@ -26,7 +26,7 @@ class Session:
   self.object=self.place=None;self.confirm=False
  def step(self,words):
   q=words.strip().lower()
-  if len(q)>250 or re.search(r'\d|@|password|pin code|credit card|my name|call me|email|i live|student id',q):
+  if len(q)>250 or re.search(r'\d|@|password|pin code|credit card|my name|call me|email|i live|student id|phone number|my address|send it to|contact me',q):
    self.__init__()
    return 'Please leave out personal details. I only need an item type and a campus location.'
   if re.search(r'\b(cancel|restart|reset)\b',q):
@@ -61,8 +61,11 @@ class Session:
   return f'Did you say {self.object} in the {self.place}? Say yes, or correct the item or location.'
  def message(self,event):
   if not isinstance(event,dict):return
-  if event.get('type')=='interrupt':
-   self.confirm=False
+  if event.get('type') in ('interrupt','error','dtmf'):
+   self.__init__()
    return
   if event.get('type')!='prompt' or event.get('last') is not True:return
-  return {'type':'text','token':self.step(str(event.get('voicePrompt',''))),'last':True}
+  words=event.get('voicePrompt')
+  if not isinstance(words,str):
+   self.__init__();return {'type':'text','token':'Please repeat only the item and place.','last':True}
+  return {'type':'text','token':self.step(words),'last':True,'interruptible':True}
